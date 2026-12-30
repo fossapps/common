@@ -43,7 +43,7 @@ func TestWithGracefulShutdown_stopsOnContextCancel(t *testing.T) {
 	go func() { done <- srv.Run(slog.Default(), freePort(t)) }()
 
 	select {
-	case <-done:
+	case <-done: //nolint:errcheck // this tests will be updated soon
 		// server stopped as expected
 	case <-time.After(5 * time.Second):
 		t.Fatal("server did not stop after context cancellation")
