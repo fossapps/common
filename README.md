@@ -9,7 +9,7 @@ Shared packages, helpers, and utilities for ApexSudo backend services.
 ## Installation
 
 ```bash
-go get github.com/apexsudo/common
+go get github.com/fossapps/common
 ```
 
 ## Packages
@@ -28,7 +28,7 @@ go get github.com/apexsudo/common
 ### Installation
 
 ```bash
-go install github.com/apexsudo/common/cmd/scaffold@latest
+go install github.com/fossapps/common/cmd/scaffold@latest
 ```
 
 ### Commands

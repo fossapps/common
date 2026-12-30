@@ -13,7 +13,7 @@ Every server gets three built-in HTTP routes for free:
 ## Quick start
 
 ```go
-import "github.com/apexsudo/common/pkg/workload"
+import "github.com/fossapps/common/pkg/workload"
 
 mux := http.NewServeMux()
 

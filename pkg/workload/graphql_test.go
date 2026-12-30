@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/99designs/gqlgen/graphql"
-	"github.com/apexsudo/common/pkg/workload"
+	"github.com/fossapps/common/pkg/workload"
 	"github.com/hellofresh/health-go/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/vektah/gqlparser/v2/ast"

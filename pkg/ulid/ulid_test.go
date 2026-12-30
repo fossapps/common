@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/apexsudo/common/pkg/ulid"
+	"github.com/fossapps/common/pkg/ulid"
 )
 
 const testPrefix = "usr"

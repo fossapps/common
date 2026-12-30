@@ -7,7 +7,7 @@ A ULID (Universally Unique Lexicographically Sortable Identifier) is a 128-bit v
 ## Quick start
 
 ```go
-import "github.com/apexsudo/common/pkg/ulid"
+import "github.com/fossapps/common/pkg/ulid"
 
 id := ulid.New("user")
 // → "user_01JCMK8NVDBBZJCF7R2TWKHQJH"

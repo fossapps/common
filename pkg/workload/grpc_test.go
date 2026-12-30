@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/apexsudo/common/pkg/workload"
+	"github.com/fossapps/common/pkg/workload"
 )
 
 func TestWithGRPC_returnsServerForChaining(t *testing.T) {

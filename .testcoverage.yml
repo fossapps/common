@@ -1,5 +1,5 @@
 profile: cover.out
-local-prefix: "github.com/apexsudo/common"
+local-prefix: "github.com/fossapps/common"
 
 threshold:
   package: 80

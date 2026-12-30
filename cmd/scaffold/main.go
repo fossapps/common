@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/apexsudo/common/cmd/scaffold/cmd"
+	"github.com/fossapps/common/cmd/scaffold/cmd"
 )
 
 func main() {

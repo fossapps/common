@@ -7,7 +7,7 @@ Generic config loader that reads JSON, TOML, and YAML files into typed Go struct
 Define a struct that mirrors your config file, then call `LoadConfig`:
 
 ```go
-import "github.com/apexsudo/common/pkg/config"
+import "github.com/fossapps/common/pkg/config"
 
 type AppConfig struct {
     Port int    `env:"APP_PORT" json:"port" default:"5432"`

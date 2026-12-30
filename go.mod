@@ -1,4 +1,4 @@
-module github.com/apexsudo/common
+module github.com/fossapps/common
 
 go 1.26.4
 

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/apexsudo/common/pkg/graphql/dataloaders"
+	"github.com/fossapps/common/pkg/graphql/dataloaders"
 )
 
 func TestMany_returnsSliceForKnownKey(t *testing.T) {

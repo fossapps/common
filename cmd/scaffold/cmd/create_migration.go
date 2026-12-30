@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"github.com/apexsudo/common/cmd/scaffold/internal/storage"
+	"github.com/fossapps/common/cmd/scaffold/internal/storage"
 	"github.com/spf13/cobra"
 )
 

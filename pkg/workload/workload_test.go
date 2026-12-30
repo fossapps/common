@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/apexsudo/common/pkg/workload"
+	"github.com/fossapps/common/pkg/workload"
 )
 
 func newTestServer(t *testing.T) *workload.Server {
