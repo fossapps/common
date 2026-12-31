@@ -8,6 +8,8 @@ By taking part, you agree to follow our [Code of Conduct](./CODE_OF_CONDUCT.md).
 
 Search the [existing issues](https://github.com/fossapps/common/issues) first, then [open a new one](https://github.com/fossapps/common/issues/new/choose) using the bug report or feature request form. Don't include passwords, tokens or customer data.
 
+Don't open an issue for a security vulnerability. Follow the [security policy](./SECURITY.md) to report it privately.
+
 For a new package, a breaking change or anything large, open an issue before writing code, so the approach can be agreed first. Small fixes can go straight to a pull request.
 
 ## Setting up
