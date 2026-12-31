@@ -10,9 +10,9 @@ package config
 import (
 	"fmt"
 	"os"
-	"path"
-	"runtime"
+	"path/filepath"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/jinzhu/configor"
 	"github.com/samber/lo"
 )
@@ -32,30 +32,61 @@ import (
 //
 //	cfg, err := config.LoadConfig[AppConfig]("app.yaml")
 func LoadConfig[T any](files ...string) (*T, error) {
-	var result T
-	cfgPath := getConfigLocation()
-	filesToLoad := lo.Map(files, func(item string, index int) string {
+	cfgPath, err := getConfigPath()
+	if err != nil {
+		return nil, fmt.Errorf("failed to find the config path location: %w", err)
+	}
+	configLoader := configor.New(&configor.Config{
+		Debug:   false,
+		Verbose: false,
+		Silent:  true,
+	})
+	var config T
+	files = lo.Map(files, func(item string, _ int) string {
 		return fmt.Sprintf("%s/%s", cfgPath, item)
 	})
-	err := configor.Load(&result, filesToLoad...)
+	err = configLoader.Load(&config, files...)
 	if err != nil {
-		return nil, fmt.Errorf("error loading config: %w", err)
+		return nil, fmt.Errorf("failed to load config: %w", err)
+	}
+	err = validator.New(validator.WithRequiredStructEnabled()).Struct(config)
+	if err != nil {
+		return nil, fmt.Errorf("failed validating config: %w", err)
 	}
 
-	return &result, nil
+	return &config, nil
 }
 
-// getConfigLocation returns the directory from which config files are loaded.
+// getConfigPath returns the directory from which config files are loaded.
 // It checks the CONFIG_PATH environment variable first; if unset it falls back
 // to the directory that contains this source file, which makes the package
 // self-contained when config files are bundled alongside the binary source.
-func getConfigLocation() string {
-	configPath, exists := os.LookupEnv("CONFIG_PATH")
-	if exists {
-		return configPath
+func getConfigPath() (string, error) {
+	configPath := os.Getenv("CONFIG_PATH")
+	if configPath != "" {
+		return configPath, nil
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		return "", fmt.Errorf("failed to get working directory: %w", err)
+	}
+	if root, ok := findModuleRoot(cwd); ok {
+		return filepath.Join(root, "internal/config"), nil
 	}
 
-	_, filename, _, _ := runtime.Caller(0) //nolint:dogsled // we actually want to ignore the rest
+	return "/etc/app", nil
+}
 
-	return path.Join(path.Dir(filename), "./")
+func findModuleRoot(dir string) (string, bool) {
+	for {
+		info, err := os.Stat(filepath.Join(dir, "go.mod"))
+		if err == nil && !info.IsDir() {
+			return dir, true
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir { // reached the filesystem root
+			return "", false
+		}
+		dir = parent
+	}
 }

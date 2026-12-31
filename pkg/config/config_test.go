@@ -38,7 +38,7 @@ func TestLoadConfig_errorsOnMissingFile(t *testing.T) {
 
 	_, err := config.LoadConfig[testConfig]("nonexistent.json")
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "error loading config")
+	assert.Contains(t, err.Error(), "failed to load config")
 }
 
 func TestLoadConfig_respectsConfigPathEnvVar(t *testing.T) {
