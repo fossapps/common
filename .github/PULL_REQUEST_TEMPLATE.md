@@ -17,5 +17,4 @@
 ## Checklist
 
 - [ ] Tests have been added or updated, or are not required.
-- [ ] Generated files are up to date (`make generate`).
 - [ ] Documentation has been updated, or no update is required.
