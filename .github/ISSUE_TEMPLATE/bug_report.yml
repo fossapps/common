@@ -1,0 +1,93 @@
+name: Bug report
+description: Report something that isn't working as expected.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report a bug. The details below help us reproduce and resolve it faster.
+
+        **Please don't include passwords, tokens or customer data.**
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I have searched the existing issues and this bug has not been reported.
+          required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Describe the problem, including the exact text of any error message.
+      placeholder: Creating a todo through the GraphQL API returns an internal server error.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+      placeholder: The todo is created and returned in the response.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: List the smallest set of steps that reliably triggers the problem.
+      placeholder: |
+        1. Start the server with `go run ./cmd server start`.
+        2. Send a `createTodo` mutation to `/graphql`.
+        3. Check the response.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      description: How much does this affect your work?
+      options:
+        - Critical - service is down or data is at risk
+        - High - a key feature is unusable and there is no workaround
+        - Medium - a feature is affected, but there is a workaround
+        - Low - minor or cosmetic problem
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The release version or commit SHA where you saw the problem.
+      placeholder: v1.4.2 or d00ae66
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Share anything relevant about where the problem occurs.
+      placeholder: |
+        Environment: local, staging or production
+        Go version: output of `go version`
+        OS: Ubuntu 24.04
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Paste any related log output. It is formatted as code automatically, so backticks aren't needed.
+      render: shell
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add screenshots, related issues, workarounds or recent changes that may help.
