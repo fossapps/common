@@ -28,6 +28,7 @@ func (d dbContainer) WithContext(ctx context.Context, methodName string) *gorm.D
 		repoName:   d.repoName,
 		methodName: methodName,
 	})
+
 	return d.db.WithContext(traceCtx)
 }
 
@@ -51,7 +52,7 @@ func FromRaw(db *gorm.DB) RepositoryProvider {
 // New connects to the primary and its read replicas. Queries are logged with the logger that loggerFor
 // returns for their context, such as logger.FromContext to include the attributes of the current request.
 func New(cfg DBConfig, loggerFor LoggerFactory) (RepositoryProvider, error) {
-	db, err := gorm.Open(postgres.New(postgres.Config{
+	gormDB, err := gorm.Open(postgres.New(postgres.Config{
 		DSN: cfg.Primary,
 	}), &gorm.Config{
 		Logger: newLogger(cfg, loggerFor),
@@ -59,10 +60,10 @@ func New(cfg DBConfig, loggerFor LoggerFactory) (RepositoryProvider, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to db: %w", err)
 	}
-	if len(cfg.ReadReplicas) <= 0 {
-		return &dbContainer{db: db}, nil
+	if len(cfg.ReadReplicas) == 0 {
+		return &dbContainer{db: gormDB}, nil
 	}
-	err = db.Use(dbresolver.Register(dbresolver.Config{
+	err = gormDB.Use(dbresolver.Register(dbresolver.Config{
 		Replicas: lo.Map(cfg.ReadReplicas, func(item string, index int) gorm.Dialector {
 			return postgres.Open(item)
 		}),
@@ -77,5 +78,5 @@ func New(cfg DBConfig, loggerFor LoggerFactory) (RepositoryProvider, error) {
 	// https://github.com/go-gorm/opentelemetry/pull/78 (best to also have this merged)
 	// also make sure there's a new release (the guy isn't making releases)
 
-	return &dbContainer{db: db}, nil
+	return &dbContainer{db: gormDB}, nil
 }
