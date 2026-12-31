@@ -96,13 +96,13 @@ func ToStatus(err error) *status.Status {
 }
 
 func parseCode(s string) (codes.Code, error) {
-	var c codes.Code
-	err := c.UnmarshalJSON([]byte(`"` + strings.ToUpper(strings.TrimSpace(s)) + `"`))
+	var code codes.Code
+	err := code.UnmarshalJSON([]byte(`"` + strings.ToUpper(strings.TrimSpace(s)) + `"`))
 	if err != nil {
-		return c, fmt.Errorf("error parsing code: %w", err)
+		return code, fmt.Errorf("error parsing code: %w", err)
 	}
 
-	return c, nil
+	return code, nil
 }
 
 func (w *Workload) WithGRPC(ctx context.Context, services []ProtoService, port uint) *Workload {
