@@ -1,3 +1,7 @@
+// Package gormotel connects GORM to PostgreSQL, with read replicas and logging that follows the request context.
+//
+// Every query is labelled with the repository and method it comes from. The labels are meant for
+// OpenTelemetry spans, but the tracing plugin isn't registered yet, so no spans are created for now.
 package gormotel
 
 import (
@@ -36,13 +40,21 @@ func (d dbContainer) WithPrimary(ctx context.Context, methodName string) *gorm.D
 	return d.WithContext(ctx, methodName).Clauses(dbresolver.Write).Session(&gorm.Session{})
 }
 
+// DBConfig configures the connections and query logging for New.
 type DBConfig struct {
-	Primary                   string
-	ReadReplicas              []string
+	// Primary is the DSN of the primary database.
+	Primary string
+	// ReadReplicas are the DSNs of the read replicas, used in round-robin order. Leave it empty to use the
+	// primary for everything.
+	ReadReplicas []string
+	// IgnoreRecordNotFoundError stops gorm.ErrRecordNotFound from being logged as an error.
 	IgnoreRecordNotFoundError bool
-	SlowThreshold             time.Duration
+	// SlowThreshold is the duration above which a query is logged as a warning. Zero turns this off.
+	SlowThreshold time.Duration
 }
 
+// FromRaw wraps an existing GORM connection, keeping its logger and plugins. It's useful in tests, or when the
+// connection needs options that New doesn't have.
 func FromRaw(db *gorm.DB) RepositoryProvider {
 	return &dbContainer{
 		db: db,
@@ -51,6 +63,7 @@ func FromRaw(db *gorm.DB) RepositoryProvider {
 
 // New connects to the primary and its read replicas. Queries are logged with the logger that loggerFor
 // returns for their context, such as logger.FromContext to include the attributes of the current request.
+// Only failed and slow queries are logged, without their parameters.
 func New(cfg DBConfig, loggerFor LoggerFactory) (RepositoryProvider, error) {
 	gormDB, err := gorm.Open(postgres.New(postgres.Config{
 		DSN: cfg.Primary,

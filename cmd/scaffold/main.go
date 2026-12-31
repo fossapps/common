@@ -1,3 +1,4 @@
+// Command scaffold generates database migrations for ApexSudo backend services.
 package main
 
 import (

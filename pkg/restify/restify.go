@@ -1,3 +1,7 @@
+// Package restify turns typed functions into JSON HTTP handlers.
+//
+// Handlers respond with a 200 and the encoded result, a 400 if the input can't be read, or a 500 if the function fails.
+// Error responses have no body. The causes of a 500 are logged with logger.FromContext, while a 400 isn't logged.
 package restify
 
 import (
@@ -8,6 +12,8 @@ import (
 	"github.com/fossapps/common/pkg/logger"
 )
 
+// Mutating returns a handler that decodes the JSON request body into TIn, and responds with the result of work.
+// Bodies that are invalid or larger than maxBytes are rejected with a 400. The decoded input isn't validated further.
 func Mutating[TIn any, TOut any](
 	maxBytes int64,
 	work func(ctx context.Context, input TIn) (TOut, error),
@@ -27,6 +33,8 @@ func Mutating[TIn any, TOut any](
 	})
 }
 
+// Querying returns a handler for requests without a body, such as GET. inputParser builds the input from the request,
+// for example from its query or path parameters. If it returns an error, the response is a 400 and work isn't called.
 func Querying[TIn any, TOut any](
 	inputParser func(ctx context.Context, r *http.Request) (TIn, error),
 	work func(ctx context.Context, input TIn) (TOut, error),

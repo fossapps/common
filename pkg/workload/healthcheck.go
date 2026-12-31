@@ -8,6 +8,8 @@ import (
 	"github.com/hellofresh/health-go/v5"
 )
 
+// WithHealthChecks serves the given checks on GET /internal/healthz. It responds with a 503 if any of them fails,
+// except for checks with SkipOnErr. It panics if a check has no name, or the same name as another one.
 func (w *Workload) WithHealthChecks(cfg ...health.Config) *Workload {
 	healthCheck, err := health.New(health.WithComponent(health.Component{
 		Name:    w.config.Name,
@@ -27,6 +29,7 @@ func (w *Workload) WithHealthChecks(cfg ...health.Config) *Workload {
 	return w
 }
 
+// DatabaseCheck returns a check for WithHealthChecks which pings sqlDB, and fails if that takes over a second.
 func (w *Workload) DatabaseCheck(sqlDB *sql.DB) health.Config {
 	return health.Config{
 		Name:      "database",

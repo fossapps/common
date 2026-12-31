@@ -1,3 +1,4 @@
+// Package testcontainers starts PostgreSQL and Redis in Docker for tests. It needs a running Docker daemon.
 package testcontainers
 
 import (
@@ -37,6 +38,9 @@ var containerProvider = sync.OnceValues[*postgres.PostgresContainer, error]( //n
 		return container, nil
 	})
 
+// InitializeDatabase creates an empty PostgreSQL database and returns its DSN. The container is started by the first
+// call and shared by the whole test binary, while every call gets its own database, so parallel tests don't affect each
+// other. // The test fails immediately if anything goes wrong.
 func InitializeDatabase(tb testing.TB) string {
 	tb.Helper()
 

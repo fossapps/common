@@ -13,8 +13,14 @@ import (
 const defaultReadHeaderTimeout = 3 * time.Second
 const defaultPort = 8080
 
+// Middleware wraps an HTTP handler with additional behavior.
 type Middleware = func(http.Handler) http.Handler
 
+// Run starts the HTTP server and everything else that was added, then blocks until it has all stopped. The server
+// listens on port, or 8080 if it's nil.
+//
+// It returns the error of whichever part stopped first, or nil if that part stopped without one.
+// The HTTP server is the last part to be shut down, and gives requests in progress 3 seconds to finish.
 func (w *Workload) Run(port *uint) error {
 	var handler http.Handler = w.mux
 	// Wrap in reverse, so the first one registered is the outermost.

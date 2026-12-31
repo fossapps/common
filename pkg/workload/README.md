@@ -33,6 +33,8 @@ err := server.
     Run(nil) // blocks until shutdown
 ```
 
+Everything is optional. A service with just an HTTP server only needs `workload.New(mux, log, cfg).Run(nil)`.
+
 ## Routes
 
 | Route | Added by | Purpose |
@@ -50,7 +52,7 @@ Creates a workload that serves `mux`. `Config.Name` and `Config.Version` identif
 
 ### `Run(port)`
 
-Starts the HTTP server (port **8080** if `port` is nil) and everything else that was added, then blocks until it has all stopped. It returns the error from whichever part stopped first, or nil if that part stopped without one. In-flight HTTP requests get 3 seconds to finish.
+Starts the HTTP server (port **8080** if `port` is nil) and everything else that was added, then blocks until it has all stopped. It returns the error from whichever part stopped first, or nil if that part stopped without one. In-flight HTTP requests get 3 seconds to finish. A workload can only be run once.
 
 ### `WithGracefulShutdown(ctx)`
 
@@ -60,11 +62,29 @@ A second signal during shutdown kills the process immediately, skipping any rema
 
 ### `WithCustom(execute, interrupt)`
 
-Adds anything else that should run alongside the servers. `execute` should block for as long as the work runs, and `interrupt` must make it return. Panics inside `execute` are returned as errors.
+Adds anything else that should run alongside the servers. `execute` should block for as long as the work runs, and `interrupt` must make it return. When `execute` returns, even without an error, the whole service shuts down. Panics inside `execute` are returned as errors.
+
+For example, to run a background worker:
+
+```go
+workerCtx, cancel := context.WithCancel(ctx)
+
+server.WithCustom(
+    func() error { return worker.Run(workerCtx) },
+    func(error) { cancel() },
+)
+```
 
 ### `WithCleanups(cleanups...)`
 
-Runs the given functions in order when shutdown starts. Each receives the error that caused the shutdown, which is nil for a clean one. Parts are interrupted in the order they were added, so cleanups can run before the servers have stopped.
+Runs the given functions in order when shutdown starts. Each receives the error that caused the shutdown, which is nil for a clean one.
+
+Parts are shut down in the order they were added, and the HTTP server always comes last. **Requests can still be in progress during a cleanup**, so close what they depend on after `Run` returns instead:
+
+```go
+err := server.WithGracefulShutdown(ctx).Run(nil)
+_ = db.Close()
+```
 
 ## HTTP middleware
 
@@ -76,7 +96,7 @@ Adds a logger to the request context with the origin, method, user agent, host a
 
 ### `WithRecovery()`
 
-Responds with a 500 when a handler panics.
+Responds with a 500 when a handler panics, and prints the stack trace to stderr.
 
 ### `WithMeasurements()`
 
@@ -95,22 +115,50 @@ HTTP endpoints need the full path, such as `http://collector:4318/v1/traces`. gR
 
 If the configuration is invalid, a warning is logged and the service runs without exporting.
 
+Exporting stops as part of the shutdown, before the HTTP server does. Spans of requests that finish after that are lost.
+
 ## Servers and health checks
 
 ### `WithHealthChecks(checks...)`
 
-Serves the given `health.Config` checks, responding with a 503 when one fails. Panics if a check is invalid, such as one without a name. `DatabaseCheck(db)` returns a ready-made check that pings a `*sql.DB`.
+Serves the given `health.Config` checks, responding with a 503 when one fails, unless it has `SkipOnErr` set. Panics if a check has no name, or the same name as another. `DatabaseCheck(db)` returns a ready-made check that pings a `*sql.DB`, with a timeout of a second.
+
+```go
+server.WithHealthChecks(
+    server.DatabaseCheck(db),
+    health.Config{
+        Name:      "redis",
+        Timeout:   time.Second,
+        SkipOnErr: true, // report failures, but keep responding with a 200
+        Check:     func(ctx context.Context) error { return redisClient.Ping(ctx).Err() },
+    },
+)
+```
 
 ### `WithGraphQL(schema)`
 
-Serves a [gqlgen](https://gqlgen.com) schema over GET, POST and OPTIONS, with introspection enabled and a cache of 1,000 parsed queries. Panics if `schema` is nil.
+Serves a [gqlgen](https://gqlgen.com) schema over GET, POST and OPTIONS, with introspection enabled and a cache of 1,000 parsed queries. Subscriptions aren't supported, as there's no WebSocket transport. Panics if `schema` is nil.
 
 Each resolver is logged, traced, and recorded in `graphql_resolver_duration_seconds`. The metric is only exposed when `WithMeasurements` is added.
 
 ### `WithGRPC(ctx, services, port)`
 
-Serves the given services on `port`, with tracing, logging, panic recovery and [protovalidate](https://github.com/bufbuild/protovalidate) request validation. On shutdown it waits for in-flight calls to finish, without a time limit.
+Serves the given services on `port`, with tracing, logging, panic recovery and [protovalidate](https://github.com/bufbuild/protovalidate) request validation. Calls are logged at debug level. On shutdown it waits for in-flight calls to finish, without a time limit. Cancelling `ctx` doesn't stop the server; use `WithGracefulShutdown` for that.
 
 Reflection is enabled unless `KUBERNETES_SERVICE_HOST` is set, so it's off inside Kubernetes.
 
 Errors are converted with `ToStatus`: a `gqlerror.Error` whose `code` extension is a gRPC code name, such as `NOT_FOUND`, gets that code. Every other error is returned as `Internal`.
+
+> [!IMPORTANT]
+> This includes errors made with `status.Error`: returning `status.Error(codes.NotFound, "...")` from a handler reaches the client as `Internal`. Return a `gqlerror.Error` instead:
+
+```go
+return nil, &gqlerror.Error{
+    Message:    "user not found",
+    Extensions: map[string]any{"code": "NOT_FOUND"},
+}
+```
+
+Messages of `Internal` errors are sent to the client too, so don't put sensitive details in them.
+
+`InterceptorLogger`, `LifecycleLogLevel`, `UnaryErrorInterceptor` and `StreamErrorInterceptor` are the building blocks `WithGRPC` uses. They're exported for gRPC servers that are set up without it.

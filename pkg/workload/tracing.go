@@ -18,6 +18,12 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 )
 
+// WithTracing traces HTTP requests with OpenTelemetry, and exports all spans over OTLP. Exporting is only enabled if
+// TRACING_EXPORTER is set, to any value. TRACING_COLLECTOR_ENDPOINT is the collector's URL, whose scheme selects the
+// protocol: http, https, grpc or grpcs.
+//
+// When exporting is enabled, it replaces the global tracer provider and propagator. With an invalid endpoint, it logs a
+// warning and the service runs without exporting.
 func (w *Workload) WithTracing(ctx context.Context) *Workload {
 	w.middlewares = append(w.middlewares, otelhttp.NewMiddleware(w.config.Name))
 

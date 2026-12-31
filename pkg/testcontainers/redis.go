@@ -10,6 +10,8 @@ import (
 	testredis "github.com/testcontainers/testcontainers-go/modules/redis"
 )
 
+// InitializeRedis starts a new Redis container and returns a client connected to it. The container is terminated when
+// the test ends, but closing the client is up to the caller. The test fails immediately if anything goes wrong.
 func InitializeRedis(tb testing.TB) *redis.Client {
 	tb.Helper()
 	redisContainer, err := testredis.Run(tb.Context(), "redis:8")

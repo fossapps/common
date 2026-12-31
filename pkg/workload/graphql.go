@@ -80,6 +80,10 @@ const uiIndexPageHTML = `<!DOCTYPE html>
 </body>
 </html>`
 
+// WithGraphQL serves a gqlgen schema on /graphql, and links to GraphiQL, Apollo Sandbox and Altair on /ui.
+// Introspection is always enabled. It panics if schema is nil.
+//
+// Each resolver is logged, traced, and measured in the graphql_resolver_duration_seconds histogram.
 func (w *Workload) WithGraphQL(schema graphql.ExecutableSchema) *Workload {
 	if schema == nil {
 		panic("schema cannot be nil")

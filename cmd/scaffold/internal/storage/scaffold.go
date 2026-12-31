@@ -1,3 +1,4 @@
+// Package storage generates migration files using golang-migrate.
 package storage
 
 import (
@@ -10,6 +11,7 @@ import (
 	"strings"
 )
 
+// MigrationFile holds the paths of a generated up/down migration pair.
 type MigrationFile struct {
 	UpFile   string
 	DownFile string
@@ -31,6 +33,7 @@ COMMIT;
 `
 )
 
+// ScaffoldTable generates a migration pair which creates and drops a table called tableName.
 func ScaffoldTable(ctx context.Context, tableName string) error {
 	tableMigrationFiles, err := createMigrationFile(ctx, fmt.Sprintf("create_%s_table", tableName))
 	if err != nil {
@@ -48,6 +51,7 @@ func ScaffoldTable(ctx context.Context, tableName string) error {
 	return nil
 }
 
+// ScaffoldMigration generates an empty migration pair called migrationName.
 func ScaffoldMigration(ctx context.Context, migrationName string) error {
 	_, err := createMigrationFile(ctx, migrationName)
 

@@ -7,6 +7,8 @@ import (
 	"github.com/fossapps/common/pkg/logger"
 )
 
+// WithLogging adds a logger to the context of each HTTP request, for logger.FromContext to retrieve. It includes the
+// origin, method, user agent, host and query of the request. Requests aren't logged by themselves.
 func (w *Workload) WithLogging() *Workload {
 	w.middlewares = append(
 		w.middlewares,

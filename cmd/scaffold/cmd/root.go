@@ -1,3 +1,4 @@
+// Package cmd defines the commands of the scaffold CLI.
 package cmd
 
 import (
@@ -16,6 +17,7 @@ func newRootCmd() *cobra.Command {
 	return root
 }
 
+// Execute runs the command given in the process arguments.
 func Execute() error {
 	if err := newRootCmd().Execute(); err != nil {
 		return fmt.Errorf("scaffold: %w", err)

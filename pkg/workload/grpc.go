@@ -22,21 +22,27 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// ProtoService is a gRPC service to register with WithGRPC.
 type ProtoService struct {
-	Description    *grpc.ServiceDesc
+	// Description is the generated descriptor, such as pb.MyService_ServiceDesc.
+	Description *grpc.ServiceDesc
+	// Implementation must implement the generated server interface, such as pb.MyServiceServer.
 	Implementation any
 }
 
+// InterceptorLogger adapts logger for the go-grpc-middleware logging interceptors. WithGRPC already uses it.
 func InterceptorLogger(logger *slog.Logger) logging.Logger {
 	return logging.LoggerFunc(func(ctx context.Context, level logging.Level, msg string, fields ...any) {
 		logger.Log(ctx, slog.Level(level), msg, fields...)
 	})
 }
 
+// LifecycleLogLevel logs all gRPC calls at debug level, regardless of their status code. WithGRPC already uses it.
 func LifecycleLogLevel(codes.Code) logging.Level {
 	return logging.LevelDebug
 }
 
+// UnaryErrorInterceptor converts the errors of unary calls using ToStatus. WithGRPC already uses it.
 func UnaryErrorInterceptor() grpc.UnaryServerInterceptor {
 	return func(
 		ctx context.Context,
@@ -53,6 +59,7 @@ func UnaryErrorInterceptor() grpc.UnaryServerInterceptor {
 	}
 }
 
+// StreamErrorInterceptor converts the errors of streaming calls using ToStatus. WithGRPC already uses it.
 func StreamErrorInterceptor() grpc.StreamServerInterceptor {
 	return func(
 		srv any,
@@ -68,6 +75,12 @@ func StreamErrorInterceptor() grpc.StreamServerInterceptor {
 		return nil
 	}
 }
+
+// ToStatus converts err to a gRPC status. A gqlerror.Error whose "code" extension is the name of a gRPC code, such as
+// NOT_FOUND, gets that code and its message. If the gqlerror.Error has a code and err also wraps a gRPC status, that
+// status is used instead.
+//
+// Everything else becomes Internal with the error's message, including plain errors made with status.Error.
 func ToStatus(err error) *status.Status {
 	// first, figure out if the error is of type gqlerr, if not then we can simply return unknown.
 	targetErr := &gqlerror.Error{}
@@ -105,6 +118,11 @@ func parseCode(s string) (codes.Code, error) {
 	return code, nil
 }
 
+// WithGRPC serves services on port, with tracing, debug logging, panic recovery and protovalidate request validation.
+// Errors are converted using ToStatus. Reflection is enabled, except inside Kubernetes.
+//
+// ctx is only used to find the logger for the shutdown message; cancelling it doesn't stop the server. Shutdown waits
+// for calls in progress without a time limit.
 func (w *Workload) WithGRPC(ctx context.Context, services []ProtoService, port uint) *Workload {
 	validator, err := protovalidate.New()
 	if err != nil {

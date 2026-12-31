@@ -70,6 +70,8 @@ func getPathWithoutVerb(path string, method string) string {
 	return strings.TrimPrefix(path, method+" ")
 }
 
+// WithMeasurements records the http_request_duration_seconds histogram by method and route pattern, and serves all
+// Prometheus metrics on GET /internal/metrics. WebSocket connections aren't measured.
 func (w *Workload) WithMeasurements() *Workload {
 	w.middlewares = append(w.middlewares, w.measurementHandler)
 	w.mux.Handle("GET /internal/metrics", promhttp.Handler())

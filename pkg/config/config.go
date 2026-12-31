@@ -1,10 +1,8 @@
-// Package config provides utilities for loading structured configuration from
-// files into typed Go structs. It supports JSON, TOML, YAML, and environment
-// variable overrides via the configor library.
+// Package config loads JSON, TOML and YAML files into typed structs, with defaults,
+// environment variable overrides and validation.
 //
-// The config directory is resolved from the CONFIG_PATH environment variable;
-// if that variable is unset, it falls back to the directory of this source
-// file so the package works out-of-the-box without any runtime configuration.
+// Files are read from the directory in the CONFIG_PATH environment variable. If it's unset,
+// internal/config inside the current Go module is used, or /etc/app outside of a module.
 package config
 
 import (
@@ -17,20 +15,22 @@ import (
 	"github.com/samber/lo"
 )
 
-// LoadConfig loads one or more config files into a value of type T and returns
-// a pointer to the populated struct. File paths are relative to the config
-// directory (see getConfigLocation). Multiple files are merged in order, with
-// later files taking precedence. Environment variables can override any field
-// according to configor conventions.
+// LoadConfig loads files into a new T, which must be a struct, and validates the result.
+// File names are relative to the config directory described in the package documentation.
+//
+// When a value is set in several files, the file listed first wins. Environment variables
+// override all files, and `default` tags fill in whatever the files don't set. Files that don't
+// exist are skipped without an error, so mark mandatory fields with `required:"true"` or
+// `validate:"required"`.
 //
 // Example:
 //
 //	type AppConfig struct {
-//	    Port int    `json:"port"`
-//	    DSN  string `json:"dsn"`
+//	    Port int    `json:"port" env:"APP_PORT" default:"8080"`
+//	    DSN  string `json:"dsn" env:"DB_DSN" validate:"required"`
 //	}
 //
-//	cfg, err := config.LoadConfig[AppConfig]("app.yaml")
+//	cfg, err := config.LoadConfig[AppConfig]("app.json")
 func LoadConfig[T any](files ...string) (*T, error) {
 	cfgPath, err := getConfigPath()
 	if err != nil {
@@ -57,10 +57,8 @@ func LoadConfig[T any](files ...string) (*T, error) {
 	return &config, nil
 }
 
-// getConfigPath returns the directory from which config files are loaded.
-// It checks the CONFIG_PATH environment variable first; if unset it falls back
-// to the directory that contains this source file, which makes the package
-// self-contained when config files are bundled alongside the binary source.
+// getConfigPath returns the directory from which config files are loaded: CONFIG_PATH if it's set,
+// then internal/config in the module containing the working directory, then /etc/app.
 func getConfigPath() (string, error) {
 	configPath := os.Getenv("CONFIG_PATH")
 	if configPath != "" {
