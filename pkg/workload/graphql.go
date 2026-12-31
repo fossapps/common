@@ -4,6 +4,7 @@ import (
 	"context"
 	"html/template"
 	"net/http"
+	"time"
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/handler"
@@ -11,7 +12,11 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/lru"
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 	"github.com/99designs/gqlgen/graphql/playground"
+	"github.com/fossapps/common/pkg/logger"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/vektah/gqlparser/v2/ast"
+	"go.opentelemetry.io/otel"
 )
 
 const uiIndexPageHTML = `<!DOCTYPE html>
@@ -75,42 +80,94 @@ const uiIndexPageHTML = `<!DOCTYPE html>
 </body>
 </html>`
 
-// WithGraphql registers a gqlgen handler at POST|GET /graphql with query
-// caching (LRU 1000 entries) and introspection enabled. Three playground UIs
-// are mounted under /ui and a picker page is served at /ui. Panics if schema is nil.
-func (s *Server) WithGraphql(schema graphql.ExecutableSchema) *Server {
+func (w *Workload) WithGraphQL(schema graphql.ExecutableSchema) *Workload {
 	if schema == nil {
 		panic("schema cannot be nil")
 	}
 	srv := handler.New(schema)
-	srv.AroundFields(fieldMiddleware)
-	srv.AddTransport(transport.POST{})
-	srv.AddTransport(transport.GET{})
 	srv.AddTransport(transport.Options{})
-	srv.AddTransport(transport.GRAPHQL{})
+	srv.AddTransport(transport.GET{})
+	srv.AddTransport(transport.POST{})
 	srv.SetQueryCache(lru.New[*ast.QueryDocument](1000))
 	srv.Use(extension.Introspection{})
+	srv.AroundFields(fieldMiddleware)
 
-	s.mux.Handle("/graphql", srv)
-
-	s.mux.Handle("/ui/graphiql", playground.Handler("GraphiQL", "/graphql"))
-	s.mux.Handle("/ui/apollo", playground.ApolloSandboxHandler("Apollo Sandbox", "/graphql"))
-	s.mux.Handle("/ui/altair", playground.AltairHandler("Altair", "/graphql", nil))
-
+	// before I do that, all the things like measurements, and everything needs to be done.
+	// let's see if we can expose measurements automatically
+	w.mux.Handle("/graphql", srv)
+	w.mux.Handle("/ui/graphiql", playground.Handler("GraphiQL", "/graphql"))
+	w.mux.Handle("/ui/apollo", playground.ApolloSandboxHandler("Apollo Sandbox", "/graphql"))
+	w.mux.Handle("/ui/altair", playground.AltairHandler("Altair", "/graphql", nil))
 	uiIndexPage := template.Must(template.New("ui").Parse(uiIndexPageHTML))
-	s.mux.HandleFunc("/ui", func(w http.ResponseWriter, r *http.Request) {
+	w.mux.HandleFunc("/ui", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=UTF-8")
 		if err := uiIndexPage.Execute(w, nil); err != nil {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 		}
 	})
-	s.mux.HandleFunc("/ui/", func(w http.ResponseWriter, r *http.Request) {
+	w.mux.HandleFunc("/ui/", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/ui", http.StatusMovedPermanently)
 	})
 
-	return s
+	return w
+}
+
+var resolverDuration = promauto.NewHistogramVec( //nolint: gochecknoglobals // this has to be global
+	prometheus.HistogramOpts{
+		Name: "graphql_resolver_duration_seconds",
+		Buckets: []float64{
+			0.005, // 5ms
+			0.01,  // 10ms
+			0.025, // 25ms
+			0.05,  // 50ms
+			0.1,   // 100ms
+			0.25,  // 250ms
+			0.5,   // 500ms
+			0.8,   // 800ms
+			1,
+			2,
+			5,
+			10,
+		},
+		Help: "Resolver duration in seconds",
+	}, []string{"resolver", "status", "code"})
+
+func timeResolver(
+	resolver string,
+) func(status string, code string) time.Duration {
+	startTime := time.Now()
+
+	return func(status string, code string) time.Duration {
+		elapsedTime := time.Since(startTime)
+		resolverDuration.WithLabelValues(resolver, status, code).Observe(elapsedTime.Seconds())
+
+		return elapsedTime
+	}
 }
 
 func fieldMiddleware(ctx context.Context, next graphql.Resolver) (any, error) {
-	return next(ctx)
+	fieldContext := graphql.GetFieldContext(ctx)
+	operationContext := graphql.GetOperationContext(ctx)
+	if fieldContext == nil || operationContext == nil || !fieldContext.IsResolver {
+		return next(ctx)
+	}
+	log := logger.FromContext(ctx).
+		With("operation_name", operationContext.OperationName).
+		With("field_name", fieldContext.Field.Name)
+	callback := timeResolver(fieldContext.Field.Name)
+	ctx, span := otel.GetTracerProvider().Tracer(operationContext.OperationName).Start(ctx, fieldContext.Field.Name)
+	defer span.End()
+
+	res, err := next(ctx)
+	if err == nil {
+		elapsed := callback("success", "")
+		log.With("elapsed", elapsed).Info("resolver finished")
+
+		return res, nil
+	}
+	elapsed := callback("error", "")
+	log.With("elapsed", elapsed).Error("resolver failed", "error", err.Error())
+	// log the timing information
+
+	return res, err
 }

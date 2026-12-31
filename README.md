@@ -16,9 +16,12 @@ go get github.com/fossapps/common
 
 | Package | Description |
 |---------|-------------|
-| [`pkg/config`](./pkg/config) | Generic config loader — reads JSON/TOML/YAML files into typed structs with env-var override support |
+| [`pkg/config`](./pkg/config) | Generic config loader — reads JSON/TOML/YAML files into typed structs with env-var overrides and validation |
+| [`pkg/logger`](./pkg/logger) | JSON `slog` logger, plus HTTP middleware that adds a per-request logger to the context |
+| [`pkg/migration`](./pkg/migration) | Runs embedded PostgreSQL migrations using golang-migrate |
+| [`pkg/testcontainers`](./pkg/testcontainers) | Test helpers that start PostgreSQL and Redis in Docker, with a new PostgreSQL database for each call |
 | [`pkg/ulid`](./pkg/ulid) | Prefixed, time-sortable unique identifiers (ULIDs) |
-| [`pkg/workload`](./pkg/workload) | Composable server with graceful shutdown, gRPC, GraphQL, and custom workload support |
+| [`pkg/workload`](./pkg/workload) | Composable server with graceful shutdown, gRPC, GraphQL, health checks, metrics, tracing, and custom workload support |
 | [`pkg/graphql/dataloaders`](./pkg/graphql/dataloaders) | Generic batched dataloader constructors for solving N+1 queries in GraphQL resolvers |
 
 ## CLI
@@ -54,7 +57,7 @@ Both commands walk up from the current working directory to locate `internal/sto
 ## Development
 
 ```bash
-# Run tests
+# Run tests (needs Docker)
 go test ./...
 
 # Run tests with coverage
