@@ -1,35 +1,47 @@
 version: 2
 
-# Roll Go module and GitHub Actions bumps together into a single daily PR.
-multi-ecosystem-groups:
-  all-dependencies:
-    schedule:
-      interval: "daily"
-      time: "06:00"
-    commit-message:
-      prefix: "fix"
-      include: "scope"
-
+# Each ecosystem gets one weekly PR for version updates, plus one PR for security fixes when needed.
+# In repositories created from this template, workflow files are synced from here, so the
+# GitHub Actions PR will fail the immutable check there and can be closed.
 updates:
-  - package-ecosystem: "gomod"
-    directory: "/"
-    patterns:
-      - "*"
-    multi-ecosystem-group: "all-dependencies"
-    # Security fixes can't be combined across ecosystems, so they get one PR per ecosystem.
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "00:00"
+    commit-message:
+      prefix: chore
+      include: scope
     groups:
-      go-modules-security:
+      go-dependencies:
+        patterns: ["*"]
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: daily
+      day: monday
+      time: "00:00"
+    commit-message:
+      prefix: fix
+      include: scope
+    groups:
+      go-security-fixes:
         applies-to: security-updates
-        patterns:
-          - "*"
+        patterns: ["*"]
 
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    patterns:
-      - "*"
-    multi-ecosystem-group: "all-dependencies"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "00:00"
+    commit-message:
+      prefix: ci
+      include: scope
     groups:
-      github-actions-security:
+      actions:
+        patterns: ["*"]
+      actions-security-fixes:
         applies-to: security-updates
-        patterns:
-          - "*"
+        patterns: ["*"]
