@@ -1,31 +1,19 @@
 version: 2
 
 # Each ecosystem gets one weekly PR for version updates, plus one PR for security fixes when needed.
-# In repositories created from this template, workflow files are synced from here, so the
-# GitHub Actions PR will fail the immutable check there and can be closed.
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: daily
       time: "00:00"
     commit-message:
       prefix: chore
       include: scope
     groups:
       go-dependencies:
+        applies-to: version-updates
         patterns: ["*"]
-  - package-ecosystem: gomod
-    directory: /
-    schedule:
-      interval: daily
-      day: monday
-      time: "00:00"
-    commit-message:
-      prefix: fix
-      include: scope
-    groups:
       go-security-fixes:
         applies-to: security-updates
         patterns: ["*"]
@@ -33,8 +21,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: daily
       time: "00:00"
     commit-message:
       prefix: ci
