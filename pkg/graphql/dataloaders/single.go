@@ -18,7 +18,8 @@ func Single[TKey comparable, TValue any](
 ) *dataloader.Loader[TKey, *TValue] {
 	return dataloader.NewBatchedLoader(
 		func(ctx context.Context, keys []TKey) []*dataloader.Result[*TValue] {
-			values, err := batchFunc(ctx, keys)
+			stableKeys := stabilizeKeys(keys)
+			values, err := batchFunc(ctx, stableKeys)
 			if err != nil {
 				results := make([]*dataloader.Result[*TValue], len(keys))
 				for i := range keys {

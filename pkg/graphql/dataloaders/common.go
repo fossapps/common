@@ -7,6 +7,9 @@ package dataloaders
 
 import (
 	"context"
+	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/graph-gophers/dataloader/v7"
@@ -30,4 +33,19 @@ type BatchFunc[TKey comparable, TValue any] = func(ctx context.Context, keys []T
 type Loader[TKey comparable, TValue any] interface {
 	// Load queues key for the next batch, and returns a function which blocks until its value is available.
 	Load(ctx context.Context, key TKey) dataloader.Thunk[TValue]
+}
+
+// stabilizeKeys function tries it's best to stabilize keys.
+// It doesn't guarantee any order, BUT for a given set of inputs, it tries to return same set of outputs.
+// For the most part, it tries to basically arrange in order, but that may not be a guarantee.
+// This is specially nice when it comes to caching the entire dataloader response to make the cache hit ratio high.
+//
+// The input is left untouched, because the dataloader matches results to keys by position.
+func stabilizeKeys[T comparable](keys []T) []T {
+	sorted := slices.Clone(keys)
+	slices.SortStableFunc(sorted, func(left, right T) int {
+		return strings.Compare(fmt.Sprintf("%#v", left), fmt.Sprintf("%#v", right))
+	})
+
+	return sorted
 }
