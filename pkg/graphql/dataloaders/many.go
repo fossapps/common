@@ -18,7 +18,8 @@ func Many[TKey comparable, TValue any](
 ) *dataloader.Loader[TKey, []TValue] {
 	return dataloader.NewBatchedLoader[TKey, []TValue](
 		func(ctx context.Context, keys []TKey) []*dataloader.Result[[]TValue] {
-			values, err := batchFunc(ctx, keys)
+			stableKeys := stabilizeKeys(keys)
+			values, err := batchFunc(ctx, stableKeys)
 			if err != nil {
 				return lo.Map(keys, func(item TKey, index int) *dataloader.Result[[]TValue] {
 					return &dataloader.Result[[]TValue]{Error: err}
