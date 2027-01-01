@@ -1,0 +1,27 @@
+# Dependabot can't use a different commit prefix for security updates, so this changes the title of
+# Go security PRs from "chore" to "fix", which makes semantic-release publish a release on merge.
+name: Dependabot security title
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  retitle:
+    # The group name comes from .github/dependabot.yml.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      startsWith(github.event.pull_request.head.ref, 'dependabot/go_modules/') &&
+      contains(github.event.pull_request.head.ref, 'go-security-fixes') &&
+      startsWith(github.event.pull_request.title, 'chore')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Change chore to fix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_PATH: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: gh api --method PATCH "$PR_PATH" -f title="fix${TITLE#chore}" --silent

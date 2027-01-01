@@ -1,6 +1,6 @@
 version: 2
 
-# Each ecosystem gets one weekly PR for version updates, plus one PR for security fixes when needed.
+# Each ecosystem gets one daily PR for version updates, plus one PR for security fixes when needed.
 updates:
   - package-ecosystem: gomod
     directory: /
