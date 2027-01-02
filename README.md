@@ -25,6 +25,7 @@ Each package has its own README with usage examples and details.
 | [`pkg/logger`](./pkg/logger/README.md) | JSON `slog` logger, plus HTTP middleware that adds a per-request logger to the context |
 | [`pkg/migration`](./pkg/migration/README.md) | Runs PostgreSQL migrations embedded in the binary, using golang-migrate |
 | [`pkg/restify`](./pkg/restify/README.md) | Turns typed functions into JSON HTTP handlers |
+| [`pkg/syncontainer`](./pkg/syncontainer/README.md) | Holds values in memory for reads that can't fail, optionally refreshed by a background poller with metrics |
 | [`pkg/testcontainers`](./pkg/testcontainers/README.md) | Test helpers that start PostgreSQL and Redis in Docker, with a new PostgreSQL database for each call |
 | [`pkg/ulid`](./pkg/ulid/README.md) | Prefixed, time-sortable unique identifiers (ULIDs) |
 | [`pkg/workload`](./pkg/workload/README.md) | Runs HTTP, gRPC, GraphQL and custom work under one lifecycle, with graceful shutdown, health checks, metrics and tracing |
